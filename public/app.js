@@ -96,6 +96,33 @@ async function deleteItem(pageKey, id) {
   if (document.getElementById('page-dashboard').classList.contains('active')) renderDashboard();
 }
 
+// 一键备份：把服务器上的全部数据下载成一个 JSON 文件
+async function exportBackup() {
+  const token = API.getToken();
+  if (!token) { alert('请先登录再备份'); return; }
+  try {
+    const res = await fetch('/api/export', { headers: { 'Authorization': 'Bearer ' + token } });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      alert('备份失败：' + (err.error || res.status));
+      return;
+    }
+    const blob = await res.blob();
+    const d = new Date();
+    const p = n => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `finance-crm-backup-${stamp}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  } catch (e) {
+    alert('备份失败：' + e.message);
+  }
+}
+
 // ==================== 工具函数 ====================
 
 function formatDate(dateStr) {

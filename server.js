@@ -288,6 +288,41 @@ app.delete('/api/logs', authMiddleware, requireRole('admin'), async (req, res) =
   res.json({ success: true });
 });
 
+// ==================== 备份/导出 ====================
+
+app.get('/api/export', authMiddleware, requireRole('admin'), async (req, res) => {
+  const [records, logs, users] = await Promise.all([
+    db.all('SELECT * FROM records ORDER BY createTime'),
+    db.all('SELECT * FROM logs ORDER BY time DESC'),
+    db.all('SELECT id, username, role, displayName, status, createdAt FROM users')
+  ]);
+  const payload = {
+    app: 'finance-crm',
+    schemaVersion: 1,
+    exportedAt: now(),
+    exportedBy: req.user.username,
+    counts: { records: records.length, logs: logs.length, users: users.length },
+    records, logs, users
+  };
+  const stamp = now().replace(/[-: ]/g, '');
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="finance-crm-backup-${stamp}.json"`);
+  res.send(JSON.stringify(payload, null, 2));
+});
+
+app.get('/api/export/csv', authMiddleware, requireRole('admin'), async (req, res) => {
+  const rows = await db.all('SELECT * FROM records ORDER BY pageKey, createTime');
+  const esc = v => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+  const lines = ['pageKey,id,operator,createTime,updateTime,data'];
+  for (const r of rows) {
+    lines.push([r.pageKey, r.id, r.operator, r.createTime, r.updateTime, r.data].map(esc).join(','));
+  }
+  const stamp = now().replace(/[-: ]/g, '');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="finance-crm-records-${stamp}.csv"`);
+  res.send('\ufeff' + lines.join('\r\n'));
+});
+
 // ==================== 工具函数 ====================
 
 async function addLog(req, actionType, objectType, detail) {
