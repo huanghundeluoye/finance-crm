@@ -256,9 +256,9 @@ app.get('/api/dashboard', authMiddleware, async (req, res) => {
     rows.forEach(r => { totalExpense += Number(JSON.parse(r.data).amount) || 0; });
   }
 
-  const clientCount = (await db.get('SELECT COUNT(*) as cnt FROM records WHERE pageKey = ?', ['client-manage'])).cnt;
-  const potentialCount = (await db.get('SELECT COUNT(*) as cnt FROM records WHERE pageKey = ?', ['potential-client'])).cnt;
-  const lostCount = (await db.get('SELECT COUNT(*) as cnt FROM records WHERE pageKey = ?', ['lost-client'])).cnt;
+  const clientCount = Number((await db.get('SELECT COUNT(*) as cnt FROM records WHERE pageKey = ?', ['client-manage'])).cnt) || 0;
+  const potentialCount = Number((await db.get('SELECT COUNT(*) as cnt FROM records WHERE pageKey = ?', ['potential-client'])).cnt) || 0;
+  const lostCount = Number((await db.get('SELECT COUNT(*) as cnt FROM records WHERE pageKey = ?', ['lost-client'])).cnt) || 0;
 
   let totalReceivableBalance = 0;
   const recvRows = await db.all('SELECT data FROM records WHERE pageKey = ?', ['receivable']);
