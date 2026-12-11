@@ -74,6 +74,8 @@ const API = {
 // ==================== API 数据方法 ====================
 
 async function getData(pageKey) {
+  // 用户列表走 /api/users（不是 records 表），否则表格和编辑弹窗都会 400
+  if (pageKey === 'user-manage') return API.get('/api/users');
   return API.get(`/api/data/${pageKey}`);
 }
 
